@@ -57,6 +57,9 @@ def make_srt(texts, crlf=True):
 
 # Fake keys are built from two parts so secret scanners do not mistake them for real ones.
 G = 'AI' + 'za'
+# new-style Gemini auth key (53 characters, built from parts so secret scanners leave it alone)
+AQ_KEY = 'A' + 'Q.' + 'Ab8RN6JywhTw4HqaKz' + '1w2E3r4T5y6U7i8O9p0A_s-D1f2G3h4J'
+assert len(AQ_KEY) == 53
 
 
 class SrtTests(unittest.TestCase):
@@ -1027,6 +1030,51 @@ class KeySourceTests(unittest.TestCase):
         self.assertEqual(k.decode(self.KEY.encode('utf-16-le')), self.KEY)
         self.assertEqual(k.candidates('https://[a.b/x'), [])
         self.assertEqual(k.candidates('pastebin.com/AbCd1234?x=1')[0], 'https://pastebin.com/raw/AbCd1234')
+
+    def test_new_aq_keys(self):
+        """Google AI Studio has issued only "AQ." auth keys since 28 May 2026 (0.5.1)."""
+        from resources.lib.dragoman import keysource as k
+        self.assertTrue(k.looks_like_gemini_key(AQ_KEY))
+        self.assertFalse(k.is_old_key(AQ_KEY))
+        self.assertTrue(k.is_old_key(self.KEY))
+        for text in (AQ_KEY, ' %s\n' % AQ_KEY, 'GEMINI_API_KEY=%s' % AQ_KEY, 'my key is %s.' % AQ_KEY,
+                     'key: "%s"' % AQ_KEY):
+            self.assertEqual(k.find_key(text), AQ_KEY, text)
+        self.assertEqual(k.keys_in('<p>Key: <b>%s</b></p>' % AQ_KEY, True), [AQ_KEY])
+        self.assertEqual(k.find_keys('old %s new %s' % (self.KEY, AQ_KEY)), [self.KEY, AQ_KEY])
+        # the shortened key AI Studio's list shows is not the key
+        for masked in ('AQ.Ab8R...4J', u'AQ.Ab8R\u2026G3h4J', 'AQ.Ab8RN6***h4J'):
+            self.assertTrue(k.looks_masked(masked), masked)
+            self.assertFalse(k.looks_like_gemini_key(masked))
+        self.assertFalse(k.looks_masked(AQ_KEY))
+        self.assertEqual(k.find_keys('AQ. is a prefix'), [])
+
+    def test_new_keys_never_reach_the_log(self):
+        from resources.lib.dragoman import util
+        text = util.sanitize_text('failed with key %s and %s' % (AQ_KEY, self.KEY))
+        self.assertNotIn(AQ_KEY, text)
+        self.assertNotIn(self.KEY, text)
+        self.assertIn('AQ.***', text)
+        self.assertEqual(util.sanitize_text('AQ. means nothing here'), 'AQ. means nothing here')
+
+    def test_refused_keys_count_as_key_problems(self):
+        from resources.lib.dragoman import gemini
+        body = json.dumps({'error': {'code': 401, 'status': 'UNAUTHENTICATED', 'message': 'Expected OAuth 2 access token',
+                                     'details': [{'@type': 'type.googleapis.com/google.rpc.ErrorInfo',
+                                                  'reason': 'ACCESS_TOKEN_TYPE_UNSUPPORTED'}]}})
+        self.assertEqual(gemini.parse_error(401, body).kind, 'auth')
+        body = json.dumps({'error': {'code': 400, 'message': 'Requests from unrestricted keys are not allowed.'}})
+        self.assertEqual(gemini.parse_error(400, body).kind, 'auth')
+        # a new key goes in the same header as an old one
+        sent = {}
+
+        def transport(client, method, url, body, headers):
+            sent.update(headers)
+            data = {'candidates': [{'content': {'parts': [{'text': '{}'}]}, 'finishReason': 'STOP'}]}
+            return 200, json.dumps(data).encode()
+        gemini.GeminiClient(' %s ' % AQ_KEY, 'gemini-3.5-flash-lite', transport=transport).generate_json('s', '{}', {})
+        self.assertEqual(sent['x-goog-api-key'], AQ_KEY)
+        self.assertNotIn('Authorization', sent)
 
     def test_broken_connection_is_a_fetch_error(self):
         import http.client

@@ -22,6 +22,12 @@ add-on off (otherwise both would translate every subtitle). Uninstall the old
 one afterwards: Add-ons > My add-ons > Services > AI Subtitle Translator.
 
 ## Adding your API key
+Create the key at aistudio.google.com/apikey. New keys start with `AQ.` and are
+about 53 characters long. AI Studio's key list shows them shortened
+(`AQ.Ab8R...`): open the key and use **Copy key** to get the whole key. Google
+is switching off the old `AIza...` keys; if Dragoman says yours was refused,
+create a new one and enter it.
+
 - **Enter Gemini API key...** - the keyboard shows what you type, starts with
   the key that is saved now, and the whole key is shown again before it is
   saved (Save / Edit).

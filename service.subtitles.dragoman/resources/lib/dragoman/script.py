@@ -105,7 +105,9 @@ def _confirm_key(key, found=False):
     """Show the whole key so the user can check it. found=False (typed): Save / Edit,
     found=True (from a web address or a file): Save / Cancel."""
     message = kodi.text(32283 if found else 32278, key=key, n=len(key))
-    if not keysource.looks_like_gemini_key(key):
+    if keysource.looks_masked(key):
+        message += '[CR]' + kodi.text(32293)
+    elif not keysource.looks_like_gemini_key(key):
         message += '[CR]' + kodi.text(32279)
     return xbmcgui.Dialog().yesno(kodi.addon_name(), message,
                                   nolabel=kodi.text(32284 if found else 32281), yeslabel=kodi.text(32280))
@@ -271,7 +273,9 @@ def _key_error(dialog, exc):
     get_log().warn('key test failed: %s' % exc)
     messages = {'auth': 32308, 'region': 32309, 'network': 32310, 'timeout': 32310, 'rate': 32311,
                 'quota_day': 32307}
-    if exc.kind in messages:
+    if exc.kind == 'auth' and keysource.is_old_key(Config.load().api_key):
+        text = kodi.text(32292)       # Google is switching old AIza keys off
+    elif exc.kind in messages:
         text = kodi.text(messages[exc.kind])
     else:
         text = kodi.text(32229, error=exc.message[:200])

@@ -15,9 +15,16 @@ from html.parser import HTMLParser
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-# Gemini keys are AIza + 35 characters; the loose pattern catches other lengths.
-EXACT_KEY_RE = re.compile(r'(?<![0-9A-Za-z_\-])AIza[0-9A-Za-z_\-]{35}(?![0-9A-Za-z_\-])')
-KEY_RE = re.compile(r'AIza[0-9A-Za-z_\-]{30,}')
+# Two kinds of Gemini key:
+# - auth keys, made by Google AI Studio since 28 May 2026: "AQ." + about 50 more characters
+#   (53 in all as of late 2026; the length is not checked strictly);
+# - old standard keys: "AIza" + 35 characters. Google is phasing these out.
+_KEY_CHARS = r'[0-9A-Za-z_\-]'
+EXACT_KEY_RE = re.compile(
+    r'(?<![0-9A-Za-z_\-.])(?:AQ\.[0-9A-Za-z_\-.]{40,80}(?![0-9A-Za-z_\-])|AIza%s{35}(?!%s))' % (_KEY_CHARS, _KEY_CHARS))
+KEY_RE = re.compile(r'AQ\.[0-9A-Za-z_\-.]{20,}|AIza%s{30,}' % _KEY_CHARS)
+# AI Studio's key list shows keys shortened ("AQ.Ab8R...x9Kz"); that is not the key itself.
+MASKED_RE = re.compile(u'^(?:AQ\\.|AIza)\\S*(?:\\.\\.\\.|\u2026|\\*{3})')
 READ_LIMIT = 256 * 1024
 TIMEOUT = 20
 
@@ -52,13 +59,16 @@ class FetchError(Exception):
 
 
 def find_keys(text):
-    """Distinct AIza... keys in a piece of text, in order (exact-length keys first)."""
+    """Distinct Gemini keys (AQ... or AIza...) in a piece of text, in order
+    (keys of the usual length first)."""
     keys = []
     for pattern in (EXACT_KEY_RE, KEY_RE):
         for m in pattern.finditer(text or ''):
             found = m.group(0)
+            found = found.rstrip('.')                       # "my key is AQ.xyz." - not the full stop
             options = [found]
-            if len(found) > 39 and found[39] in '-_':     # "AIza...xyz-thanks": offer the 39 first
+            if found.startswith('AIza') and len(found) > 39 and found[39] in '-_':
+                # "AIza...xyz-thanks": offer the 39 first
                 options = [found[:39], found]
             for key in options:
                 if key not in keys:
@@ -67,7 +77,7 @@ def find_keys(text):
 
 
 def find_key(text):
-    """The API key in a piece of text: an AIza... key anywhere, or the text itself
+    """The API key in a piece of text: an AQ... or AIza... key anywhere, or the text itself
     when it is one plain token (keys of other shapes, typed or pasted alone)."""
     keys = find_keys(text)
     if keys:
@@ -88,7 +98,19 @@ def keys_in(text, is_html=False):
 
 
 def looks_like_gemini_key(key):
-    return bool(re.match(r'^AIza[0-9A-Za-z_\-]{35}$', key or ''))
+    """True for a key of the usual shape: a new auth key (AQ.) or an old standard key (AIza)."""
+    key = key or ''
+    return bool(re.match(r'^AQ\.[0-9A-Za-z_\-.]{40,80}$', key) or re.match(r'^AIza[0-9A-Za-z_\-]{35}$', key))
+
+
+def is_old_key(key):
+    """An old standard key (AIza...). Google is switching these off for the Gemini API."""
+    return (key or '').strip().startswith('AIza')
+
+
+def looks_masked(key):
+    """The shortened key AI Studio shows in its list (AQ.Ab8R...x9Kz), not the key itself."""
+    return bool(MASKED_RE.match((key or '').strip()))
 
 
 def normalize(address):

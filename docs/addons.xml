@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addons>
-<addon id="service.subtitles.dragoman" name="Dragoman" version="0.5.0" provider-name="AIE Media">
+<addon id="service.subtitles.dragoman" name="Dragoman" version="0.5.1" provider-name="AIE Media">
     <requires>
         <import addon="xbmc.python" version="3.0.0"/>
     </requires>
@@ -26,9 +26,9 @@ A dragoman was the interpreter who stood between travellers and the language aro
             <icon>resources/icon.png</icon>
             <fanart>resources/fanart.jpg</fanart>
         </assets>
-        <news>v0.5.0 - Male and female forms, done properly: before translating, Dragoman works out who says each line and to whom (a separate, more careful pass over whole scenes), so every line goes to Gemini marked with the speaker's and listener's gender, and a character keeps the same gender all the way through. The translation is then checked on your device: "I"/"you" forms that contradict it (Bosnian, Croatian, Serbian, Slovenian, Czech, Slovak, Polish, Russian, Ukrainian, French, Spanish, Portuguese, Italian) are sent back once to be fixed. A film takes a minute or two longer; Settings > Gemini > "Work out who speaks to whom first" turns it off. Subtitles translated before are translated again once.
-v0.4.1 - Works next to Subterra: subtitles from add-ons that translate by themselves are left to them (Subterra from the start; Settings > Subtitles from other add-ons to ignore). Latin American Spanish (es-419, Spanish (LatAm)) and other regional variants count as the language itself, so they are not translated again.
-v0.4.0 - Timing. Sync assistant: during playback open Subtitles > Download > Dragoman, pick a line and press OK when you hear it - once fixes a delay, twice (later in the film) fixes drift too. Subtitles made for a different frame rate (they drift further off as the film goes on) are spotted, and Dragoman asks before fixing them (Settings > Timing). Fixes, Undo and "no" are remembered for that video and subtitle, also for its translations.</news>
+        <news>v0.5.1 - Works with Google's new API keys: keys made in AI Studio now start with AQ. (about 53 characters) and Dragoman accepts them everywhere - typed, from a web address or from a file - without the "does not look like a Gemini key" warning. Google is switching old AIza keys off; when it refuses one, Dragoman says to make a new key. Copying the shortened key from AI Studio's list is spotted.
+v0.5.0 - Male and female forms, done properly: before translating, Dragoman works out who says each line and to whom (a separate, more careful pass over whole scenes), so every line goes to Gemini marked with the speaker's and listener's gender, and a character keeps the same gender all the way through. The translation is then checked on your device: "I"/"you" forms that contradict it (Bosnian, Croatian, Serbian, Slovenian, Czech, Slovak, Polish, Russian, Ukrainian, French, Spanish, Portuguese, Italian) are sent back once to be fixed. A film takes a minute or two longer; Settings > Gemini > "Work out who speaks to whom first" turns it off. Subtitles translated before are translated again once.
+v0.4.1 - Works next to Subterra: subtitles from add-ons that translate by themselves are left to them (Subterra from the start; Settings > Subtitles from other add-ons to ignore). Latin American Spanish (es-419, Spanish (LatAm)) and other regional variants count as the language itself, so they are not translated again.</news>
     </extension>
 </addon>
 <addon id="repository.dragoman" name="Dragoman Repository" version="1.0.0" provider-name="AIE Media">

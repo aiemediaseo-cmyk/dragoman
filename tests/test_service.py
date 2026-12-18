@@ -26,6 +26,7 @@ from test_core import srt as core_srt  # noqa: E402
 # Fake keys are built from two parts so secret scanners do not mistake them for real ones.
 G = 'AI' + 'za'
 KEY = G + 'SyTESTKEY0123456789abcdefghijklmnopq'
+AQ_KEY = 'A' + 'Q.' + 'Ab8RN6JywhTw4HqaKz' + '1w2E3r4T5y6U7i8O9p0A_s-D1f2G3h4J'
 STREAM = 'https://cdn.example.net/d/TOKEN123/The.Film.2021.1080p.WEB-DL.x264-GRP.mkv?token=TOKEN123'
 
 
@@ -758,9 +759,20 @@ class ScriptTests(Base):
     def test_bad_key_message(self):
         from resources.lib.dragoman import script
         self.fake.mode = 'badkey'
+        self.save_state(api_key=AQ_KEY)
         script.run(['default.py', 'testkey'])
         oks = [c[1] for c in STATE.dialog_calls if c[0] == 'ok']
         self.assertEqual(oks[-1], 'Gemini rejected the API key - check it in the settings')
+
+    def test_refused_old_key_says_to_make_a_new_one(self):
+        """Google is switching old AIza keys off: say what to do instead of "check it" (0.5.1)."""
+        from resources.lib.dragoman import script
+        self.fake.mode = 'badkey'
+        script.run(['default.py', 'testkey'])          # the saved key is an old AIza one
+        oks = [c[1] for c in STATE.dialog_calls if c[0] == 'ok']
+        self.assertIn('no longer accepts this old-style key', oks[-1])
+        self.assertIn('aistudio.google.com/apikey', oks[-1])
+        self.assertIn('AQ.', oks[-1])
 
     def test_leave_alone_chooser_and_clear_cache_and_log(self):
         from resources.lib.dragoman import languages, script
@@ -836,6 +848,40 @@ class KeyEntryTests(Base):
         script.run(['default.py', 'enterkey'])
         self.assertEqual(self.load_state()['api_key'], 'abcdefghijklmnopqrstu')
         self.assertIn('does not look like a Gemini key', self.yes_messages()[0])
+
+    def test_new_aq_key_is_accepted_without_a_warning(self):
+        from resources.lib.dragoman import script
+        self.save_state(api_key='')
+        STATE.input_answers = ['  %s ' % AQ_KEY]
+        STATE.yesno_answers = [True, False]
+        script.run(['default.py', 'enterkey'])
+        self.assertEqual(self.load_state()['api_key'], AQ_KEY)
+        self.assertIn('53 characters', self.yes_messages()[0])
+        self.assertNotIn('does not look like', self.yes_messages()[0])
+        self.assertNotIn(AQ_KEY, self.log())
+        self.assertIn('API key saved (set (AQ.A...3h4J, 53 chars))', self.log())
+
+    def test_shortened_key_from_the_list_gets_its_own_warning(self):
+        from resources.lib.dragoman import script
+        self.save_state(api_key='')
+        STATE.input_answers = [u'AQ.Ab8R\u2026G3h4J']
+        STATE.yesno_answers = [False]
+        STATE.input_answers.append('')
+        script.run(['default.py', 'enterkey'])
+        self.assertIn('shortened key', self.yes_messages()[0])
+        self.assertIn('Copy key', self.yes_messages()[0])
+        self.assertEqual(self.load_state()['api_key'], '')
+
+    def test_import_new_key_from_a_web_page(self):
+        from resources.lib.dragoman import script
+        self.save_state(api_key='')
+        page = '<html><body><p>My Gemini key: <code>%s</code>.</p></body></html>' % AQ_KEY
+        self.fake_web({'https://example.org/notes/key': ('text/html', page)})
+        STATE.input_answers = ['example.org/notes/key']
+        STATE.yesno_answers = [True, False]
+        script.run(['default.py', 'importurl'])
+        self.assertEqual(self.load_state()['api_key'], AQ_KEY)
+        self.assertNotIn(AQ_KEY, self.log())
 
     def fake_web(self, pages):
         from resources.lib.dragoman import keysource

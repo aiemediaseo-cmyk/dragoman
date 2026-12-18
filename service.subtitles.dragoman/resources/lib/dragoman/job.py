@@ -13,7 +13,7 @@ import xbmc
 import xbmcgui
 
 from . import cache as cache_mod
-from . import gemini, gender, kodi, langdetect, languages, scanner, srt, sync, timing, translator
+from . import gemini, gender, keysource, kodi, langdetect, languages, scanner, srt, sync, timing, translator
 from .config import TIMING_ASK, TIMING_AUTO, TIMING_OFF
 from .log import get_log
 
@@ -125,7 +125,10 @@ class TranslationJob(threading.Thread):
             self.log.warn('translation stopped (%s): %s' % (exc.kind, exc.message))
             messages = {'quota': 32307, 'auth': 32308, 'region': 32309, 'network': 32310,
                         'rate': 32311, 'model': 32312, 'bad_request': 32321}
-            kodi.notify(kodi.text(messages.get(exc.kind, 32313), model=self.cfg.models[0]), 6000)
+            message = messages.get(exc.kind, 32313)
+            if exc.kind == 'auth' and keysource.is_old_key(self.cfg.api_key):
+                message = 32325           # Google is switching old AIza keys off
+            kodi.notify(kodi.text(message, model=self.cfg.models[0]), 8000)
         except Exception:
             self.outcome = 'error'
             self.log.exception('translation failed: %s' % self.cand.name)

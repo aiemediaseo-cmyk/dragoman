@@ -19,6 +19,7 @@ ready. Playback never pauses.
 - Fixes subtitle timing too: a Sync assistant in Kodi's subtitle dialog (pick a line, press OK when you
   hear it) and a check for subtitles made for another frame rate. Fixes are remembered.
 - You need your own free Gemini API key: [aistudio.google.com/apikey](https://aistudio.google.com/apikey).
+  New keys start with `AQ.`; Google is switching off the old `AIza...` keys, so make a new one if yours stops working.
 
 ## Installation
 

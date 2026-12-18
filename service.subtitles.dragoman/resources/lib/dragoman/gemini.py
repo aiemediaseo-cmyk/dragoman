@@ -81,7 +81,9 @@ def parse_error(code, body):
     low = message.lower()
     if code == 429:
         kind = 'quota_day' if per_day else 'rate'
-    elif reason in ('API_KEY_INVALID', 'API_KEY_SERVICE_BLOCKED') or 'api key' in low or code == 401:
+    elif (reason in ('API_KEY_INVALID', 'API_KEY_SERVICE_BLOCKED', 'ACCESS_TOKEN_TYPE_UNSUPPORTED')
+          or 'api key' in low or 'unrestricted' in low or code == 401):
+        # 'unrestricted': Google refuses old standard (AIza) keys that have no restrictions
         kind = 'auth'
     elif 'location is not supported' in low or 'not available in your country' in low:
         kind = 'region'

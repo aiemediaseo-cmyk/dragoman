@@ -19,6 +19,7 @@ _URL_RE = re.compile(
     r'\b(?:https?|rtmps?|rtsp|mms|davs?|smb|nfs|ftps?|sftp|plugin)://[^\s"\'<>,\]\)}]+',
     re.IGNORECASE)
 _GOOGLE_KEY_RE = re.compile(r'AIza[0-9A-Za-z_\-]{20,}')
+_GOOGLE_AUTH_KEY_RE = re.compile(r'AQ\.[0-9A-Za-z_\-.]{16,}')   # the new Gemini keys
 _SECRET_PARAM_RE = re.compile(
     r'(?i)\b(api[_-]?key|apikey|access[_-]?token|token|password|passwd|auth|key)=([^&\s"\']+)')
 _OPENAI_KEY_RE = re.compile(r'\bsk-[A-Za-z0-9_\-]{16,}')
@@ -109,6 +110,7 @@ def sanitize_text(text):
     text = _URL_RE.sub(lambda m: safe_location(m.group(0)), text)
     text = _SECRET_PARAM_RE.sub(lambda m: m.group(1) + '=***', text)
     text = _GOOGLE_KEY_RE.sub('AIza***', text)
+    text = _GOOGLE_AUTH_KEY_RE.sub('AQ.***', text)
     text = _OPENAI_KEY_RE.sub('sk-***', text)
     text = _HOME_RE.sub(lambda m: m.group(1) + '<user>', text)
     return text

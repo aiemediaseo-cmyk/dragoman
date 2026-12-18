@@ -407,7 +407,7 @@ msgid "Save this API key?[CR][B]{key}[/B][CR]{n} characters"
 msgstr ""
 
 msgctxt "#32279"
-msgid "[COLOR orange]This does not look like a Gemini key - those start with AIza and are 39 characters long.[/COLOR]"
+msgid "[COLOR orange]This does not look like a Gemini key - new keys start with AQ. and are about 53 characters long (older ones start with AIza and have 39).[/COLOR]"
 msgstr ""
 
 msgctxt "#32280"
@@ -578,6 +578,14 @@ msgstr ""
 
 # Notifications
 
+msgctxt "#32292"
+msgid "Google no longer accepts this old-style key (it starts with AIza).[CR]Create a new key at aistudio.google.com/apikey - new keys start with AQ. - and enter it here: Enter Gemini API key."
+msgstr ""
+
+msgctxt "#32293"
+msgid "[COLOR orange]This is the shortened key from AI Studio's list, not the whole key. In AI Studio open the key and use Copy key: the whole key starts with AQ. and is about 53 characters long.[/COLOR]"
+msgstr ""
+
 msgctxt "#32300"
 msgid "Translating to {lang}..."
 msgstr ""
@@ -676,6 +684,10 @@ msgstr ""
 
 msgctxt "#32324"
 msgid "Translation stopped with playback - the finished part is saved and is used when you pick this subtitle again"
+msgstr ""
+
+msgctxt "#32325"
+msgid "Google stopped accepting old API keys (AIza...) - create a new key at aistudio.google.com/apikey and enter it in Dragoman"
 msgstr ""
 
 # Language names
